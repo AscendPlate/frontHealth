@@ -38,11 +38,11 @@ export function Login({ onLogin }) {
     event.preventDefault(); setError(''); setBusy(true)
     try {
       const { data } = await api.post('/api/auth/login', form)
-      const profile = { customerId: data.customerId, email: data.email, fullName: data.fullName }
+      const profile = { customerId: data.customerId, email: data.email, customerName: data.customerName }
       localStorage.setItem('token', data.token); localStorage.setItem('user', JSON.stringify(profile)); onLogin(profile); navigate('/dashboard')
     } catch (e) { setError(errorText(e)) } finally { setBusy(false) }
   }
-  return <AuthPanel title="Welcome back" intro="Sign in to manage your insurance." onSubmit={submit} error={error} busy={busy} submitText="Sign in">
+  return <AuthPanel title="Welcome back" intro="Sign in with your email and shared password: password123." onSubmit={submit} error={error} busy={busy} submitText="Sign in">
     <Field label="Email" type="email" value={form.email} onChange={email => setForm({ ...form, email })} required autoComplete="email" />
     <Field label="Password" type="password" value={form.password} onChange={password => setForm({ ...form, password })} required autoComplete="current-password" />
     <p className="form-note">New to HealthDekho? <Link to="/signup">Create an account</Link></p>
@@ -50,7 +50,7 @@ export function Login({ onLogin }) {
 }
 
 export function Signup() {
-  const [form, setForm] = useState({ fullName: '', email: '', password: '', dateOfBirth: '', phone: '' })
+  const [form, setForm] = useState({ customerName: '', email: '', password: '', dateOfBirth: '', phoneNumber: '' })
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [busy, setBusy] = useState(false)
@@ -61,12 +61,13 @@ export function Signup() {
     catch (e) { setError(errorText(e)) } finally { setBusy(false) }
   }
   return <AuthPanel title="Create an account" intro="Your details stay connected to your policies." onSubmit={submit} error={error} success={success} busy={busy} submitText="Create account">
-    <Field label="Full name" value={form.fullName} onChange={fullName => setForm({ ...form, fullName })} required autoComplete="name" />
+    <Field label="Full name" value={form.customerName} onChange={customerName => setForm({ ...form, customerName })} required autoComplete="name" />
     <Field label="Email" type="email" value={form.email} onChange={email => setForm({ ...form, email })} required autoComplete="email" />
     <Field label="Password" type="password" value={form.password} onChange={password => setForm({ ...form, password })} required autoComplete="new-password" />
+    <p className="form-note">All accounts use the shared password: password123.</p>
     <div className="form-grid">
       <Field label="Date of birth" type="date" value={form.dateOfBirth} onChange={dateOfBirth => setForm({ ...form, dateOfBirth })} required />
-      <Field label="Phone" type="tel" value={form.phone} onChange={phone => setForm({ ...form, phone })} required autoComplete="tel" />
+      <Field label="Phone" type="tel" value={form.phoneNumber} onChange={phoneNumber => setForm({ ...form, phoneNumber })} required autoComplete="tel" />
     </div>
     <p className="form-note">Already have an account? <Link to="/login">Sign in</Link></p>
   </AuthPanel>
@@ -95,7 +96,7 @@ export function Dashboard() {
     <PageHead eyebrow="YOUR ACCOUNT" title="Dashboard"><p>Your policies and the next options available to you.</p></PageHead>
     <Notice error={error} />
     <section className="section"><div className="section-title"><h2>Registered policies</h2><span>{policies.length} total</span></div>
-      {busy ? <div className="panel muted">Loading your policies…</div> : policies.length ? <div className="table-wrap"><table><thead><tr><th>Policy</th><th>Type</th><th>Term</th><th>Start</th><th>Maturity</th><th>Frequency</th><th>Premium</th><th>Coverage</th><th>Status</th></tr></thead><tbody>{policies.map(p => <tr key={p.policyId}><td><strong>{p.policyName}</strong><small>{p.policyNumber}</small></td><td>{p.policyType}</td><td>{productTerm(p)}</td><td>{p.startDate}</td><td>{p.maturityDate}</td><td>{p.premiumFrequency}</td><td>{money(p.premiumAmount)}</td><td>{money(p.sumInsured)}</td><td><span className="badge">{p.status}</span></td></tr>)}</tbody></table></div> : <div className="panel empty">You have no registered policies yet.</div>}
+      {busy ? <div className="panel muted">Loading your policies…</div> : policies.length ? <div className="table-wrap"><table><thead><tr><th>Policy</th><th>Type</th><th>Term</th><th>Start</th><th>Maturity</th><th>Frequency</th><th>Premium</th><th>Coverage</th><th>Status</th></tr></thead><tbody>{policies.map(p => <tr key={p.policyId}><td><strong>{p.policyName}</strong><small>{p.policyNumber}</small></td><td>{p.policyType}</td><td>{productTerm(p)}</td><td>{p.policyStartDate}</td><td>{p.policyMaturityDate}</td><td>{p.premiumFrequency}</td><td>{money(p.premiumAmount)}</td><td>{money(p.sumInsured)}</td><td><span className="badge">{p.policyStatus}</span></td></tr>)}</tbody></table></div> : <div className="panel empty">You have no registered policies yet.</div>}
     </section>
     <section className="section"><div className="section-title"><h2>Available products</h2><Link to="/recommendations">Get recommendations →</Link></div>
       {busy ? <div className="panel muted">Loading products…</div> : <ProductTable items={products} onRegister={openRegistration} />}
@@ -122,7 +123,7 @@ export function Recommendations() {
   return <>
     <PageHead eyebrow="PERSONALIZED FOR YOU" title="Recommendations"><p>Share what matters to you to explore suitable products.</p></PageHead>
     <Notice error={error} />
-    <form className="panel preference-form" onSubmit={submit}><div className="form-grid"><Field label="Date of birth" type="date" value={form.dateOfBirth} onChange={dateOfBirth => setForm({ ...form, dateOfBirth })} /><Field label="Preferred term (years)" type="number" min="1" value={form.preferredTermYears} onChange={preferredTermYears => setForm({ ...form, preferredTermYears })} /><label className="field"><span>Policy type</span><select value={form.preferredPolicyType} onChange={e => setForm({ ...form, preferredPolicyType: e.target.value })}><option value="">Any type</option><option>TERM</option><option>HEALTH</option><option>SAVINGS</option></select></label><Field label="Goals and preferences" value={form.insuranceGoals} onChange={insuranceGoals => setForm({ ...form, insuranceGoals })} placeholder="Family protection, health cover…" /></div><button className="primary" disabled={busy}>{busy ? 'Finding options…' : 'Generate recommendations'}</button></form>
+    <form className="panel preference-form" onSubmit={submit}><div className="form-grid"><Field label="Date of birth" type="date" value={form.dateOfBirth} onChange={dateOfBirth => setForm({ ...form, dateOfBirth })} /><Field label="Preferred term (years)" type="number" min="1" value={form.preferredTermYears} onChange={preferredTermYears => setForm({ ...form, preferredTermYears })} /><label className="field"><span>Policy type</span><select value={form.preferredPolicyType} onChange={e => setForm({ ...form, preferredPolicyType: e.target.value })}><option value="">Any type</option><option>LIFE</option><option>HEALTH</option><option>MOTOR</option></select></label><Field label="Goals and preferences" value={form.insuranceGoals} onChange={insuranceGoals => setForm({ ...form, insuranceGoals })} placeholder="Family protection, health cover…" /></div><button className="primary" disabled={busy}>{busy ? 'Finding options…' : 'Generate recommendations'}</button></form>
     <section className="section"><div className="section-title"><h2>{busy ? 'Finding suitable products…' : 'Recommended products'}</h2><span>{items.length} results</span></div>
       {historyBusy ? <div className="panel muted">Loading recommendation history…</div> : items.length ? <RecommendationTable items={items} onRegister={item => navigate('/register-policy', { state: { product: item, recommendationItemId: item.recommendationId } })} /> : <div className="panel empty">No past recommendations yet. Add preferences above to get started.</div>}
     </section>
@@ -150,7 +151,9 @@ export function RegisterPolicy() {
   const maturity = () => {
     if (!startDate || !years) return '—'
     const [y, m, d] = startDate.split('-').map(Number)
-    const date = new Date(y + years, m - 1, d - 1)
+    const targetYear = y + years
+    const targetDay = Math.min(d, new Date(targetYear, m, 0).getDate())
+    const date = new Date(targetYear, m - 1, targetDay - 1)
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
   }
   const installments = { MONTHLY: 12, QUARTERLY: 4, HALF_YEARLY: 2, 'HALF-YEARLY': 2, YEARLY: 1 }[product.premiumFrequency] || 1
@@ -166,7 +169,7 @@ export function RegisterPolicy() {
     <PageHead eyebrow="POLICY ENROLLMENT" title="Review and register"><p>Check the details before submitting your application.</p></PageHead>
     <Notice error={error} success={success} />
     {busy ? <div className="panel muted">Loading your profile…</div> : <form className="registration panel" onSubmit={submit}>
-      <div className="registration-grid"><ReadField label="Customer name" value={customer?.fullName} /><ReadField label="Date of birth" value={customer?.dateOfBirth} /><ReadField label="Contact information" value={customer?.phone} /><ReadField label="Policy type" value={product.policyType} /><ReadField label="Policy name" value={product.policyName} /><ReadField label="Policy term" value={productTerm(product)} /><ReadField label="Premium frequency" value={product.premiumFrequency} /><ReadField label="Premium amount" value={money(product.premiumAmount)} /><ReadField label="Sum insured" value={money(product.sumInsured)} />
+      <div className="registration-grid"><ReadField label="Customer name" value={customer?.customerName} /><ReadField label="Date of birth" value={customer?.dateOfBirth} /><ReadField label="Contact information" value={customer?.phoneNumber} /><ReadField label="Policy type" value={product.policyType} /><ReadField label="Policy name" value={product.policyName} /><ReadField label="Policy term" value={productTerm(product)} /><ReadField label="Premium frequency" value={product.premiumFrequency} /><ReadField label="Premium amount" value={money(product.premiumAmount)} /><ReadField label="Sum insured" value={money(product.sumInsured)} />
         <Field label="Policy start date" type="date" value={startDate} onChange={setStartDate} required />
         <ReadField label="Policy maturity date" value={maturity()} /><ReadField label="Total premium payable" value={money(total)} />
       </div>
